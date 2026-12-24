@@ -1,0 +1,82 @@
+rules_version = '2';
+// LUẬT BẢO MẬT FIRESTORE — PHẦN MỀM CHẤM KPI TỔ CSKV
+// Dán toàn bộ file này vào Firebase → Firestore Database → Rules → Publish.
+// Sửa danh sách Gmail người tổng hợp ở hàm laTongHop() cho GIỐNG file cau-hinh.js.
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    function laTongHop() {
+      return daDangNhap() && request.auth.token.email.lower() in [
+        'vanthao3011@gmail.com'
+      ];
+    }
+
+    function daDangNhap() {
+      return request.auth != null && request.auth.token.email_verified == true;
+    }
+    function laToi(uid) { return daDangNhap() && request.auth.uid == uid; }
+    function tk() { return /databases/$(database)/documents/taikhoan/$(request.auth.uid); }
+    function biKhoa() { return exists(tk()) && get(tk()).data.get('khoa', false) == true; }
+    function moi() { return /databases/$(database)/documents/moi/$(request.auth.token.email.lower()); }
+    function quyen() { return /databases/$(database)/documents/quyen/$(request.auth.uid); }
+    // Gmail đã được người tổng hợp ghi ở mục Cán bộ
+    function duocThem() { return daDangNhap() && exists(moi()); }
+    // Cán bộ: Gmail còn trong danh sách, đúng người được ghi, không bị khoá
+    function laCanBo() {
+      return duocThem() && exists(quyen()) && get(quyen()).data.cb == get(moi()).data.cb && !biKhoa();
+    }
+
+    // Danh sách cán bộ, công việc: cán bộ đã được thêm được xem; chỉ người tổng hợp sửa
+    match /canbo/{id} {
+      allow read: if laTongHop() || laCanBo();
+      allow write: if laTongHop();
+    }
+    match /congviec/{id} {
+      allow read: if laTongHop() || laCanBo();
+      allow write: if laTongHop();
+    }
+    // Cách chấm, danh mục đầu việc
+    match /cauhinh/{id} {
+      allow read: if laTongHop() || laCanBo();
+      allow write: if laTongHop();
+    }
+    // Dữ liệu của bản cũ (tự chọn tên), nay chỉ người tổng hợp đụng tới được
+    match /danhsach/{id} {
+      allow read, write: if laTongHop();
+    }
+    // Báo cáo do người tổng hợp nhập, điểm KPI: chỉ người tổng hợp
+    match /baocao/{id} {
+      allow read, write: if laTongHop();
+    }
+    match /kpi/{id} {
+      allow read, write: if laTongHop();
+    }
+    match /lienket/{uid} {
+      allow read, write: if laTongHop();
+    }
+    // Báo cáo ngày cán bộ tự nhập: chỉ chính cán bộ đó và người tổng hợp
+    match /nhap/{khoa}/bc/{ngay} {
+      allow read, write: if laTongHop() || (laToi(khoa) && laCanBo());
+    }
+    // Liên kết tài khoản ↔ cán bộ (tự tạo khi Gmail đã được ghi)
+    match /quyen/{uid} {
+      allow read: if laTongHop() || laToi(uid);
+      allow write: if laTongHop();
+      allow create, update: if laToi(uid) && !biKhoa() && duocThem()
+        && request.resource.data.cb == get(moi()).data.cb
+        && request.resource.data.keys().hasOnly(['cb', 'email', 'tu']);
+    }
+    // Gmail được phép vào
+    match /moi/{email} {
+      allow read: if laTongHop() || (daDangNhap() && request.auth.token.email.lower() == email);
+      allow write: if laTongHop();
+    }
+    // Tài khoản đã đăng nhập; chỉ người tổng hợp được khoá / mở khoá
+    match /taikhoan/{uid} {
+      allow read: if laTongHop() || laToi(uid);
+      allow create: if laTongHop() || (laToi(uid) && duocThem() && !('khoa' in request.resource.data));
+      allow update: if laTongHop() || (laToi(uid) && duocThem() && request.resource.data.get('khoa', false) == resource.data.get('khoa', false));
+      allow delete: if laTongHop();
+    }
+  }
+}
