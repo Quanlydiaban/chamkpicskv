@@ -43,6 +43,8 @@
     if (sau) { var s = sau.tu.split('-'); o.cvuSau = sau.cvu || ''; o.sau = sau.q || {}; o.tuSau = firebase.firestore.Timestamp.fromDate(new Date(+s[0], s[1] - 1, +s[2])); }
     return o;
   }
+  // So sánh quyền không phụ thuộc thứ tự trường, tránh tải lại trang khi quyền không đổi
+  function dauQuyen(x) { return JSON.stringify([x.cvu || '', Object.keys(x.q || {}).filter(function (k) { return x.q[k]; }).sort()]); }
   function quyenNay(m) { var s = m.tuSau && m.tuSau.toMillis() <= Date.now(); return { q: (s ? m.sau : m.q) || {}, cvu: (s ? m.cvuSau : m.cvu) || '' }; }
 
   function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
@@ -52,7 +54,7 @@
     '#kpiLogin .card{width:100%;max-width:430px;background:rgba(17,35,25,.9);border:1px solid #2c5a40;border-top:4px solid #c8102e;box-shadow:0 18px 50px #0008,inset 0 -3px 0 #d4a017;border-radius:16px;padding:30px 26px;text-align:center}' +
     '#kpiLogin img{width:84px;height:84px;filter:drop-shadow(0 2px 4px #0008)}#kpiLogin h1{font-size:26px;line-height:1.15;margin:12px 0 4px}#kpiLogin .unit{color:#f2c230;font-weight:600;font-size:13px;letter-spacing:.03em}#kpiLogin p{color:#cfe0d5;font-size:14px;margin:10px 0 0}' +
     '#kpiLogin button{margin-top:22px;display:inline-flex;gap:10px;align-items:center;font:inherit;font-weight:600;padding:10px 22px;border-radius:999px;border:0;background:#fff;color:#1f1f1f;cursor:pointer;box-shadow:0 2px 8px #0006}#kpiLogin button:disabled{opacity:.7;cursor:wait}' +
-    '#kpiLogin .msg{margin-top:16px;font-size:14px;text-align:left;border-radius:10px;padding:8px 12px;background:#ffffff14;border:1px solid #d4a01788}#kpiLogin .msg:empty{display:none}#kpiLogin .msg.loi{background:#c4161c33;border-color:#ff5a5f}#kpiLogin small{display:block;color:#9bb0a3;font-size:12px;margin-top:18px}' +
+    '#kpiLogin #kpiChep{margin:8px 0 2px;padding:3px 12px;font-size:13px}#kpiLogin .msg{margin-top:16px;font-size:14px;text-align:left;border-radius:10px;padding:8px 12px;background:#ffffff14;border:1px solid #d4a01788}#kpiLogin .msg:empty{display:none}#kpiLogin .msg.loi{background:#c4161c33;border-color:#ff5a5f}#kpiLogin small{display:block;color:#9bb0a3;font-size:12px;margin-top:18px}' +
     '#mcChip{display:flex;gap:8px;align-items:center;flex-wrap:wrap;font-size:13px;color:#cfe0d5;justify-content:flex-end;max-width:1240px;margin:0 auto 6px}#mcChip b{color:#fff;font-weight:600}#mcChip button{font:inherit;font-size:12px;padding:3px 10px;border-radius:999px;border:1px solid #d4a017;background:transparent;color:#f2c230;cursor:pointer}#mcChip button:hover{background:#d4a01722}' +
     '#mcDlg{max-width:860px;width:calc(100% - 32px);border:1px solid var(--line,#ccc);border-radius:12px;padding:20px;background:var(--card,#fff);color:var(--ink,#111)}#mcDlg::backdrop{background:#0008}#mcDlg table{width:100%;border-collapse:collapse;font-size:14px}#mcDlg td,#mcDlg th{padding:6px 8px;border-bottom:1px solid var(--line,#ddd);text-align:left;vertical-align:top}#mcDlg button{font:inherit;font-size:13px;padding:3px 10px;border-radius:8px;border:1px solid var(--line,#ccc);background:transparent;color:inherit;cursor:pointer}';
   function onReady(f) { if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', f); else f(); }
@@ -65,34 +67,81 @@
         el = document.createElement('div'); el.id = 'kpiLogin';
         el.innerHTML = '<main class="card"><img src="logo.png" alt=""><div class="unit">TỔ CẢNH SÁT KHU VỰC</div><h1>Chấm KPI tổ CSKV</h1>' +
           '<p>Chỉ Gmail đã được người tổng hợp thêm vào phần mềm mới vào được.</p>' +
+          (TRONG_APP ? '<div class="msg">Đồng chí đang mở trang bên trong Zalo hoặc một ứng dụng khác. ' + (TRUC_TIEP ? 'Nếu bấm đăng nhập mà không vào được' : 'Ở đây không đăng nhập được') + ', hãy mở trang bằng Safari hoặc Chrome: bấm nút <b>⋯</b> ở góc trên bên phải rồi chọn mở bằng trình duyệt, hoặc sao chép đường dẫn rồi dán vào Safari, Chrome.<br><button type="button" id="kpiChep">Sao chép đường dẫn</button></div>' : '') +
           '<button id="kpiGoogle">' + G_ICON + '<span>Đăng nhập bằng Google</span></button><div class="msg" id="kpiMsg"></div>' +
           '<small>Dùng máy chung thì nhớ bấm Đăng xuất khi xong việc.</small></main>';
         document.body.appendChild(el);
         el.querySelector('#kpiGoogle').addEventListener('click', dangNhap);
+        var ch = el.querySelector('#kpiChep'); if (ch) ch.addEventListener('click', function () { saoChep(ch); });
       }
       el.hidden = false;
       var m = el.querySelector('#kpiMsg'); m.innerHTML = msg || ''; m.className = 'msg' + (loi ? ' loi' : '');
       var b = el.querySelector('#kpiGoogle'); b.disabled = false; b.querySelector('span').textContent = 'Đăng nhập bằng Google';
     });
   }
+  var UA = navigator.userAgent, IOS = /iPhone|iPad|iPod/.test(UA) || (/Macintosh/.test(UA) && navigator.maxTouchPoints > 1);
+  var TRONG_APP = /Zalo|FBAN|FBAV|FB_IAB|Instagram|; wv\)/i.test(UA) || (IOS && !/Safari\//.test(UA));
+  var TRUC_TIEP = !!(C.maGoogle && C.diaChi && C.diaChi.indexOf(location.origin + '/') === 0);
+  var KHOA_CHO = 'kpi-cho-dang-nhap', DANG_VAO = false;
+  // Kết quả Google trả về nằm ở phần # của địa chỉ; đọc ngay trước khi app dùng # để chuyển mục
+  var VE = /[#&](id_token|error)=/.test(location.hash) && /[#&]state=/.test(location.hash) ? new URLSearchParams(location.hash.slice(1)) : null;
   // Từ chối: đăng xuất và giữ lý do trên màn hình đăng nhập
   var LY_DO = '';
   async function tuChoi(msg) { LY_DO = msg; await auth.signOut(); showLogin(msg, true); }
   function hideLogin() { var el = document.getElementById('kpiLogin'); if (el) el.hidden = true; }
+  function saoChep(nut) {
+    var link = location.origin + location.pathname;
+    function xong() { nut.textContent = 'Đã sao chép'; setTimeout(function () { nut.textContent = 'Sao chép đường dẫn'; }, 2500); }
+    function cach2() {
+      var t = document.createElement('textarea'); t.value = link; document.body.appendChild(t); t.select();
+      var ok = false; try { ok = document.execCommand('copy'); } catch (e) { }
+      t.remove(); if (ok) xong(); else showLogin('Không sao chép được. Đường dẫn của trang: <b>' + esc(link) + '</b>');
+    }
+    if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(link).then(xong, cach2); else cach2();
+  }
   function dangNhap() {
     LY_DO = '';
     var b = document.getElementById('kpiGoogle'); b.disabled = true; b.querySelector('span').textContent = 'Đang mở cửa sổ Google...';
+    if (TRONG_APP) return TRUC_TIEP ? sangGoogle() : showLogin('Trình duyệt trong ứng dụng này không đăng nhập được. Đồng chí mở trang bằng Safari hoặc Chrome.', true);
     var p = new firebase.auth.GoogleAuthProvider(); p.setCustomParameters({ prompt: 'select_account' });
     auth.signInWithPopup(p).catch(function (err) {
       var c = err && err.code;
-      if (c === 'auth/popup-blocked' || c === 'auth/operation-not-supported-in-this-environment') return auth.signInWithRedirect(p);
+      if (c === 'auth/popup-blocked' || c === 'auth/operation-not-supported-in-this-environment') {
+        if (TRUC_TIEP) return sangGoogle();
+        return showLogin('Trình duyệt đã chặn cửa sổ đăng nhập Google. Đồng chí cho phép cửa sổ bật lên với trang này, hoặc mở trang bằng Safari hay Chrome.', true);
+      }
       if (c === 'auth/popup-closed-by-user' || c === 'auth/cancelled-popup-request') return showLogin('Đồng chí đã đóng cửa sổ Google. Bấm lại nút để thử lại.');
       if (c === 'auth/unauthorized-domain') return showLogin('Tên miền <b>' + esc(location.hostname) + '</b> chưa được phép đăng nhập. Người tổng hợp thêm nó ở Firebase → Authentication → Settings → Authorized domains.', true);
       if (c === 'auth/operation-not-allowed') return showLogin('Chưa bật đăng nhập Google. Người tổng hợp bật ở Firebase → Authentication → Sign-in method → Google.', true);
       showLogin('Không đăng nhập được: ' + esc(err && (err.message || err.code)), true);
     });
   }
-  auth.getRedirectResult().catch(function (e) { showLogin('Không đăng nhập được: ' + esc(e.message || e.code), true); });
+  /* Đăng nhập trong cùng trang (Zalo, hoặc khi cửa sổ bật lên bị chặn): Google trả kết quả thẳng về trang này.
+     Không dùng signInWithRedirect vì nó cất kết quả ở tên miền firebaseapp.com, Safari và trình duyệt trong Zalo không cho đọc lại */
+  function ngauNhien() { return Array.from(crypto.getRandomValues(new Uint8Array(24)), function (x) { return x.toString(16).padStart(2, '0'); }).join(''); }
+  async function sangGoogle() {
+    try {
+      var st = ngauNhien(), no = ngauNhien();
+      var bam = new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(no)));
+      localStorage.setItem(KHOA_CHO, JSON.stringify({ st: st, no: no, luc: Date.now(), hash: location.hash }));
+      location.assign('https://accounts.google.com/o/oauth2/v2/auth?' + new URLSearchParams({
+        client_id: C.maGoogle, redirect_uri: C.diaChi, response_type: 'id_token', scope: 'openid email profile', prompt: 'select_account', state: st,
+        nonce: Array.from(bam, function (x) { return x.toString(16).padStart(2, '0'); }).join('')
+      }));
+    } catch (e) { console.error(e); showLogin('Không mở được trang Google. Đồng chí mở trang bằng Safari hoặc Chrome.', true); }
+  }
+  function nhanKetQua() {
+    if (!VE) return;
+    var cho = null; try { cho = JSON.parse(localStorage.getItem(KHOA_CHO)); localStorage.removeItem(KHOA_CHO); } catch (e) { }
+    // Bỏ mã đăng nhập khỏi thanh địa chỉ, trả lại mục đang xem
+    history.replaceState(null, '', location.pathname + location.search + ((cho && cho.hash) || ''));
+    if (!cho || cho.st !== VE.get('state') || Date.now() - cho.luc > 15 * 60e3) { LY_DO = 'Lượt đăng nhập đã hết hạn. Đồng chí bấm đăng nhập lại.'; return; }
+    if (!VE.get('id_token')) { LY_DO = VE.get('error') === 'access_denied' ? 'Đồng chí đã huỷ đăng nhập. Bấm lại nút để thử lại.' : 'Google không cho đăng nhập: ' + esc(VE.get('error')); return; }
+    DANG_VAO = true;
+    auth.signInWithCredential(new firebase.auth.OAuthProvider('google.com').credential({ idToken: VE.get('id_token'), rawNonce: cho.no })).then(function () { DANG_VAO = false; }, function (e) {
+      DANG_VAO = false; console.error(e); showLogin('Không đăng nhập được: ' + esc(e.message || e.code), true);
+    });
+  }
   /* Chỉ dùng khi chạy thử với Firebase giả lập (?gia-lap=1) */
   if (GIA_LAP) window.KPI_THU_DANG_NHAP = function (email, name) {
     return auth.signInWithCredential(firebase.auth.GoogleAuthProvider.credential(JSON.stringify({ sub: 'thu-' + email.replace(/\W/g, ''), email: email, email_verified: true, name: name || email })));
@@ -101,7 +150,9 @@
   /* ---------- Xác định vai trò sau khi đăng nhập ---------- */
   function taiLai(why) { console.log('Tải lại trang: ' + why); location.reload(); }
   var meResolve; var meP = new Promise(function (r) { meResolve = r; });
+  nhanKetQua();
   auth.onAuthStateChanged(function (u) {
+    if (!u && DANG_VAO) return;
     if (!u) { if (ME) taiLai('đăng xuất'); else showLogin(LY_DO, !!LY_DO); return; }
     if (ME) { if (ME.uid !== u.uid) taiLai('đổi tài khoản'); return; }
     xacDinh(u).catch(function (e) { console.error(e); showLogin('Lỗi khi kiểm tra quyền: ' + esc(e.message || e.code) + '. Kiểm tra lại luật bảo mật Firestore (firestore.rules).', true); });
@@ -134,11 +185,11 @@
       }, function () {});
       tkRef.onSnapshot(function (s) { if (s.exists && s.data().khoa) taiLai('tài khoản bị khoá'); }, function () {});
       // Đổi chức vụ, đổi quyền, hoặc tới ngày bổ nhiệm: tải lại trang
-      var dau = JSON.stringify(qn), hen = null;
+      var dau = dauQuyen(qn), hen = null;
       fs.collection('moi').doc(email).onSnapshot(function (s) {
         if (s.metadata.fromCache || s.metadata.hasPendingWrites || !s.exists) return;
         var m = s.data();
-        if (JSON.stringify(quyenNay(m)) !== dau) return taiLai('quyền thay đổi');
+        if (dauQuyen(quyenNay(m)) !== dau) return taiLai('quyền thay đổi');
         clearTimeout(hen);
         var cho = m.tuSau ? m.tuSau.toMillis() - Date.now() : 0;
         if (cho > 0 && cho < 2e9) hen = setTimeout(function () { taiLai('tới ngày đổi chức vụ'); }, cho + 3000);

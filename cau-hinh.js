@@ -9,6 +9,9 @@ window.KPI_CAU_HINH = {
     messagingSenderId: "742222451702",
     appId: "1:742222451702:web:b7d77adb0c644f17442dd7"
   },
+  // Đăng nhập trong Zalo: diaChi phải có trong Google Cloud → Credentials → Web client → Authorized redirect URIs (giống từng ký tự)
+  maGoogle: "742222451702-7jaloboi1m2p9isks58p0ags4l0u9a17.apps.googleusercontent.com",
+  diaChi: "https://quanlydiaban.github.io/chamkpicskv/",
   nguoiTongHop: [
     "vanthao3011@gmail.com"
   ]
