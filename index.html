@@ -227,8 +227,20 @@ const MANG_QL=M_('quanly','Công tác Tổ trưởng, Tổ phó','Kiểm tra vi�
  ['ql4','Họp tổ, sinh hoạt, quán triệt chỉ đạo; quản lý kỷ luật, điều lệnh, thi đua của tổ.','Họp tổ, quản lý cán bộ','Họp tổ 01 buổi, 08 đồng chí dự, phổ biến 02 văn bản chỉ đạo','buổi','Tổ trực đột xuất nên dời họp sang ngày …',2,69],
  ['ql5','Chỉ huy tổ ứng trực, phòng chống thiên tai, cứu nạn cứu hộ, hỗ trợ an sinh xã hội.','Ứng trực, thiên tai, an sinh','Bố trí 01 ca ứng trực 04 đồng chí, không phát sinh vụ việc','ca','Đổi ca, trực bù ngày …',3,49],
  ['ql6','Nhiệm vụ đột xuất/khác do Chỉ huy phường giao: ghi rõ nội dung và kết quả.','Nhiệm vụ đột xuất','Đ/c Trưởng CAP giao phối hợp kiểm tra …: đã xong, báo cáo lúc 16 giờ','việc','Đang thực hiện, hạn hoàn thành ngày …',0,49]]);
+/* Công tác nghiệp vụ cơ bản: CHỈ theo dõi tiến độ. Kết quả và lý do chọn từ câu có sẵn, không có ô gõ tự do hay ô số liệu,
+   vì dữ liệu nằm trên dịch vụ Google. Không thêm nội dung nghiệp vụ vào đây (mã nguồn trang web ai cũng xem được). */
+const NV_KQ=['Đã thực hiện đúng kế hoạch','Đã thực hiện, đúng hạn','Đã thực hiện, đang chờ duyệt'];
+const NV_LY=['Đang thực hiện, còn trong hạn','Bận nhiệm vụ đột xuất, chuyển sang ngày sau','Chờ ý kiến chỉ huy','Chờ đơn vị phối hợp','Lỗi phần mềm, tài khoản'];
+const NV_NHAC='Chỉ chọn tiến độ. Không ghi tên người, cơ sở, số hồ sơ, số liệu hay nội dung nghiệp vụ.';
+const MANG_NV=M_('nvcb','Công tác nghiệp vụ cơ bản','Hoàn thành công tác nghiệp vụ cơ bản theo kế hoạch tháng, báo cáo đúng hạn',[
+ ['nv1','Thực hiện công tác nghiệp vụ cơ bản theo kế hoạch đã được duyệt.','Nghiệp vụ cơ bản theo kế hoạch','','','',0,49],
+ ['nv2','Cập nhật phần mềm nghiệp vụ đúng lịch quy định.','Cập nhật phần mềm nghiệp vụ','','','',1,49],
+ ['nv3','Hoàn thiện, trình duyệt hồ sơ nghiệp vụ đúng hạn.','Hồ sơ nghiệp vụ','','','',0,49],
+ ['nv4','Thực hiện chế độ báo cáo công tác nghiệp vụ cơ bản đúng hạn.','Báo cáo nghiệp vụ cơ bản','','','',0,49],
+ ['nv5','Hướng dẫn, đôn đốc cán bộ trong tổ thực hiện công tác nghiệp vụ cơ bản.','Đôn đốc nghiệp vụ cơ bản','','','',0,49]]);
+const laNV=x=>x.mg==='nvcb';
 const MANG0=[
-MANG_QL,
+MANG_QL,MANG_NV,
 M_('chung','Công việc chung của cán bộ chuyên môn','Tổng hợp số liệu công tác quý của mảng phụ trách',[
  ['c1','Kiểm tra VBĐH; xử lý văn bản, nhiệm vụ được giao thuộc mảng phụ trách.','VBĐH, văn bản','Xử lý 03 văn bản đến, trình ký 01 công văn trả lời','văn bản','01 văn bản chờ lãnh đạo duyệt',0,49],
  ['c2','Cập nhật hồ sơ, sổ sách, dữ liệu; thực hiện chế độ báo cáo của mảng phụ trách.','Hồ sơ, sổ sách, báo cáo','Cập nhật 06 hồ sơ; gửi báo cáo tuần đúng hạn','hồ sơ','Chưa đủ số liệu từ các tổ, gửi trước ngày …',0,49],
@@ -369,7 +381,7 @@ const LOAI={cskv:'CSKV',kiem:'CSKV kiêm nhiệm',chuyen:'Cán bộ chuyên môn
 /* Kỳ chấm chứa một ngày */
 const kyCua=d=>{const t=+(S.cauhinh.chung?.kyTu||CFG0.kyTu)||1,x=pd(d);if(t>1&&x.getDate()>=t)x.setMonth(x.getMonth()+1,1);return dstr(x).slice(0,7)};
 /* Danh mục dùng cho kỳ m. Khi sửa danh mục ở kỳ mới, bản cũ được cất ở cauhinh/dauviec-{kỳ} để các kỳ đã qua giữ nguyên tên việc, nhóm, điểm chuẩn */
-const mangs=m=>{const k=m&&Object.keys(S.cauhinh).filter(x=>/^dauviec-\d{4}-\d\d$/.test(x)&&x.slice(8)>=m).sort()[0],a=S.cauhinh[k||'dauviec']?.mang;return Array.isArray(a)&&a.length?(a.some(x=>x.id==='quanly')?a:[...a,MANG_QL]):[mangCskv(S.cauhinh.chung?.nd),...MANG0]};
+const mangs=m=>{const k=m&&Object.keys(S.cauhinh).filter(x=>/^dauviec-\d{4}-\d\d$/.test(x)&&x.slice(8)>=m).sort()[0],a=S.cauhinh[k||'dauviec']?.mang;return Array.isArray(a)&&a.length?[...a,...[MANG_QL,MANG_NV].filter(x=>!a.some(y=>y.id===x.id))]:[mangCskv(S.cauhinh.chung?.nd),...MANG0]};
 const mangLe=k=>mangs(k).filter(m=>m.id!=='cskv'&&m.id!=='chung'&&!m.an);
 const CVU={'':'Cán bộ',totruong:'Tổ trưởng',topho:'Tổ phó',chihuy:'Chỉ huy phường'};
 const QTEN={xem:'Xem báo cáo, công việc, KPI của cả tổ',giao:'Giao việc, sửa việc, đánh dấu xong',tra:'Trả lại báo cáo ngày',duyet:'Duyệt KPI cuối kỳ (không duyệt được điểm của chính mình)'};
@@ -567,7 +579,7 @@ function vTQ(){
  const nd=[];{const co=new Set();sc.forEach(x=>dvCuaKy(x.cb.id,x.s.mt.tally,M).forEach(y=>co.add(y.id)));
   const them=y=>{let ht=0,cht=0,sum=0;sc.forEach(x=>{const t=x.s.mt.tally[y.id];if(t){ht+=t.ht;cht+=t.cht;sum+=t.sum}});nd.push({n:y.ngan,i:y.id,dvt:y.dvt,mg:y.mg,mgTen:y.mgTen,ht,cht,sum});co.delete(y.id)};
   mangs(M).forEach(m=>m.dv.forEach(y=>{if(co.has(y.id))them(dvById(y.id,M))}));[...co].forEach(i=>them(dvById(i,M)))}
- const nhieu=new Set(nd.map(x=>x.mg)).size>1,dau=(x,i)=>nhieu&&(!i||nd[i-1].mg!==x.mg)?`<b style="grid-column:1/-1;text-align:left;margin-top:${i?8:0}px">${esc(x.mgTen)}</b>`:'';
+ const nhieu=new Set(nd.map(x=>x.mg)).size>1,dau=(x,i,l=nd)=>nhieu&&(!i||l[i-1].mg!==x.mg)?`<b style="grid-column:1/-1;text-align:left;margin-top:${i?8:0}px">${esc(x.mgTen)}</b>`:'';
  const chtAll=nd.reduce((a,x)=>a+x.cht,0);
  /* công việc giao trong kỳ */
  const tasks=cvAll().filter(t=>S.canbo[t.cb]&&t.han&&t.han>=K.tu&&t.han<=K.den||(!t.lap&&t.han<K.tu&&t.tt!=='Hoàn thành'&&S.canbo[t.cb]));
@@ -607,8 +619,8 @@ function vTQ(){
   <div class="hb">${nd.map((x,i)=>{const t=x.ht+x.cht;return dau(x,i)+`<span>${esc(x.n)}</span><span class="tr" data-tip="${esc(x.n)}\nHoàn thành ${x.ht} · chưa xong ${x.cht}">${t?`<i class="s-ok" style="width:${x.ht/t*100}%"></i>${x.cht?`<i class="s-no" style="width:${x.cht/t*100}%"></i>`:''}`:''}</span><b>${t?Math.round(x.ht/t*100)+'%':'–'}</b>`}).join('')}</div>
  </div>
  <div class="card c6"><h3>Số liệu cộng dồn của tổ</h3><div class="sub2">Tổng ô Số liệu trong báo cáo ngày, theo đầu việc</div>
-  ${(()=>{const mx=Math.max(1,...nd.map(x=>x.sum));return `<div class="hb">${nd.map((x,i)=>dau(x,i)+`<span>${esc(x.n)}</span><span class="tr" data-tip="${esc(x.n)}: ${x.sum} ${esc(x.dvt||'')}"><i style="width:${x.sum/mx*100}%;background:var(--g2)"></i></span><b>${x.sum||'–'}</b>`).join('')}</div>`})()}
-  <details class="tv"><summary>Xem theo từng cán bộ</summary><div class="scroll"><table><thead><tr><th>Đầu việc</th>${sc.map(x=>`<th class="n">${esc(x.cb.ten.split(' ').pop())}</th>`).join('')}</tr></thead><tbody>${nd.map(x=>`<tr><td>${esc(x.n)}</td>${sc.map(y=>`<td class="n">${y.s.mt.tally[x.i]?.sum||''}</td>`).join('')}</tr>`).join('')}</tbody></table></div></details>
+  ${(()=>{const mx=Math.max(1,...nd.map(x=>x.sum));return `<div class="hb">${nd.filter(x=>!laNV(x)).map((x,i,l)=>dau(x,i,l)+`<span>${esc(x.n)}</span><span class="tr" data-tip="${esc(x.n)}: ${x.sum} ${esc(x.dvt||'')}"><i style="width:${x.sum/mx*100}%;background:var(--g2)"></i></span><b>${x.sum||'–'}</b>`).join('')}</div>`})()}
+  <details class="tv"><summary>Xem theo từng cán bộ</summary><div class="scroll"><table><thead><tr><th>Đầu việc</th>${sc.map(x=>`<th class="n">${esc(x.cb.ten.split(' ').pop())}</th>`).join('')}</tr></thead><tbody>${nd.filter(x=>!laNV(x)).map(x=>`<tr><td>${esc(x.n)}</td>${sc.map(y=>`<td class="n">${y.s.mt.tally[x.i]?.sum||''}</td>`).join('')}</tr>`).join('')}</tbody></table></div></details>
  </div>
  <div class="card c6"><h3>Công việc được giao trong kỳ</h3><div class="sub2">${tN} việc có hạn trong kỳ hoặc chuyển từ kỳ trước</div>
   ${tN?`<div class="stack1">${[['ok','Xong đúng hạn'],['late','Xong trễ'],['no','Quá hạn'],['open','Đang làm']].map(([k,l])=>{const v=tk[k==='no'?'over':k];return v?`<span class="s-${k}" style="width:${v/tN*100}%" data-tip="${l}: ${v}"></span>`:''}).join('')}</div>`:''}
@@ -632,7 +644,7 @@ function loadF(){
 }
 /* Cán bộ chỉ sửa được báo cáo hôm nay, báo cáo chưa nộp của ngày đã qua (tính muộn) hoặc báo cáo bị trả lại */
 function canEditRep(r,date){if(ROLE==='th')return true;if(RB!==ME||date>today())return false;if(!r)return true;return date===today()||r.trangThai==='tra'}
-function checkF(){const e=[];F.dong.forEach((x,i)=>{if(!x.tt)e.push(`dòng ${i+1} chưa chọn trạng thái`);else if(x.tt==='Hoàn thành'&&!String(x.kq).trim()&&x.sl==='')e.push(`dòng ${i+1} hoàn thành nhưng chưa ghi kết quả`);else if(x.tt==='Chưa hoàn thành'&&!String(x.gc).trim())e.push(`dòng ${i+1} chưa ghi lý do chưa xong`)});return e}
+function checkF(){const e=[];F.dong.forEach((x,i)=>{if(!x.tt)e.push(`dòng ${i+1} chưa chọn trạng thái`);else if(x.tt==='Hoàn thành'&&!laNV(dvById(x.id,kyCua(F.ngay)))&&!String(x.kq).trim()&&x.sl==='')e.push(`dòng ${i+1} hoàn thành nhưng chưa ghi kết quả`);else if(x.tt==='Chưa hoàn thành'&&!String(x.gc).trim())e.push(`dòng ${i+1} chưa ghi lý do chưa xong`)});return e}
 function vBC(){
  const cbs=cbList(D);if(!cbs.length)return emptyCB();
  if(!RB||!cbs.some(x=>x.id===RB))RB=cbs[0].id;
@@ -641,10 +653,11 @@ function vBC(){
  const cb=S.canbo[RB],r=repOf(D,RB),s=repState(r,D),p=repPct(F),th=ROLE==='th',xem=XEM(),toi=RB===ME,ed=canEditRep(r,D),tn=cfg().truNgay||{};
  const missing=cbs.filter(x=>!repOf(D,x.id));
  const tra=r&&+r.tra?`<div class="note" style="border-color:var(--red)"><b>Báo cáo bị trả lại ${+r.tra} lần</b>${r.traLyDo?': '+esc(r.traLyDo):''}${r.trangThai==='tra'?(!toi?' · đang chờ cán bộ sửa':' · đồng chí sửa lại rồi bấm Nộp lại'):' · đã sửa lại'}</div>`:'';
- const rowEd=(x,i)=>`<td><textarea id="kq${i}" data-i="${i}" data-f="kq" rows="2" placeholder="Ghi kết quả thực tế" aria-label="Kết quả dòng ${i+1}">${esc(x.kq)}</textarea><div class="sl">Số liệu${DS[i].dvt?` (${esc(DS[i].dvt)})`:''}<input id="sl${i}" data-i="${i}" data-f="sl" type="number" min="0" inputmode="numeric" value="${esc(x.sl)}" aria-label="Số liệu dòng ${i+1}"></div></td>
+ const chonNV=(x,i,f,ds,l)=>`<select id="${f}${i}" data-i="${i}" data-f="${f}" aria-label="${l} dòng ${i+1}"><option value="">Chọn…</option>${(x[f]&&!ds.includes(x[f])?[x[f],...ds]:ds).map(t=>`<option${x[f]===t?' selected':''}>${esc(t)}</option>`).join('')}</select>`;
+ const rowEd=(x,i)=>`<td>${laNV(DS[i])?chonNV(x,i,'kq',NV_KQ,'Kết quả'):`<textarea id="kq${i}" data-i="${i}" data-f="kq" rows="2" placeholder="Ghi kết quả thực tế" aria-label="Kết quả dòng ${i+1}">${esc(x.kq)}</textarea><div class="sl">Số liệu${DS[i].dvt?` (${esc(DS[i].dvt)})`:''}<input id="sl${i}" data-i="${i}" data-f="sl" type="number" min="0" inputmode="numeric" value="${esc(x.sl)}" aria-label="Số liệu dòng ${i+1}"></div>`}</td>
   <td><select id="tt${i}" data-i="${i}" data-f="tt" aria-label="Trạng thái dòng ${i+1}" class="${x.tt==='Hoàn thành'?'s-ht':x.tt==='Chưa hoàn thành'?'s-cht':''}"><option value="">Chọn…</option>${TT.map(t=>`<option${x.tt===t?' selected':''}>${t}</option>`).join('')}</select>
   ${th&&x.tt==='Chưa hoàn thành'&&tn.cach==='tru'?`<label class="mien"><input type="checkbox" id="mi${i}" data-i="${i}" data-f="mien"${x.mien?' checked':''}>Miễn trừ (lý do chính đáng)</label>`:''}</td>
-  <td><textarea id="gc${i}" data-i="${i}" data-f="gc" rows="2" placeholder="${DS[i].ly?'VD: '+esc(DS[i].ly):''}" aria-label="Lý do dòng ${i+1}">${esc(x.gc)}</textarea></td>`;
+  <td>${laNV(DS[i])?chonNV(x,i,'gc',NV_LY,'Lý do'):`<textarea id="gc${i}" data-i="${i}" data-f="gc" rows="2" placeholder="${DS[i].ly?'VD: '+esc(DS[i].ly):''}" aria-label="Lý do dòng ${i+1}">${esc(x.gc)}</textarea>`}</td>`;
  const rowRo=(x)=>`<td class="ro">${esc(x.kq)}${x.sl!==''?`<div class="mut">Số liệu: ${esc(x.sl)}</div>`:''}</td><td>${x.tt?`<span class="pill ${x.tt==='Hoàn thành'?'p-ok':x.tt==='Chưa hoàn thành'?'p-no':'p-mut'}">${esc(x.tt)}</span>`:''}${x.mien?'<div class="mut">miễn trừ</div>':''}</td><td class="ro">${esc(x.gc)}</td>`;
  return `<div class="row" style="justify-content:space-between;align-items:center"><div><h2>${toi?'Báo cáo của tôi':'Báo cáo ngày'} ${dmy(D)}</h2><p class="mut">${esc(vtTen(RB,D))} · ${F.dong.length} đầu việc.${ed?' Mỗi đầu việc có ví dụ ngay bên dưới. Ghi kết quả bằng chữ và điền số liệu vào ô Số liệu.':''}</p></div>
  ${xem?`<div class="row">${!th&&!toi&&cbs.some(x=>x.id===ME)?`<button class="pri" data-a="rep" data-cb="${esc(ME)}">Báo cáo của tôi</button>`:''}<button data-a="xbcAll">Xuất Excel cả tổ ngày này</button></div>`:''}</div>
@@ -658,7 +671,7 @@ function vBC(){
  ${!ed&&(toi||D>today())?`<div class="note">${D>today()?'Chưa đến ngày này.':'Báo cáo ngày đã qua chỉ sửa được khi người tổng hợp trả lại.'}</div>`:''}
  <div class="panel" style="padding:10px 12px;margin:10px 0"><b>Tổng tiến độ trong ngày:</b> <span id="rSum">${sumTxt(p)}</span></div>
  <div class="scroll"><table class="rep stack"><thead><tr><th>STT</th><th>Công việc trong ngày</th><th>Kết quả thực hiện (số liệu / nội dung)</th><th>Trạng thái</th><th>Lý do chưa xong / ghi chú</th></tr></thead><tbody>
- ${DS.map((n,i)=>(nhieu&&(!i||DS[i-1].mg!==n.mg)?`<tr class="mgr"><td colspan="5">${esc(n.mgTen)}</td></tr>`:'')+`<tr><td>${i+1}</td><td>${esc(n.ten)}${n.vd?`<div class="vd">Ví dụ: ${esc(n.vd)}</div>`:''}</td>${ed?rowEd(F.dong[i],i):rowRo(F.dong[i])}</tr>`).join('')}
+ ${DS.map((n,i)=>(nhieu&&(!i||DS[i-1].mg!==n.mg)?`<tr class="mgr"><td colspan="5">${esc(n.mgTen)}</td></tr>`:'')+`<tr><td>${i+1}</td><td>${esc(n.ten)}${laNV(n)?`<div class="vd">${NV_NHAC}</div>`:n.vd?`<div class="vd">Ví dụ: ${esc(n.vd)}</div>`:''}</td>${ed?rowEd(F.dong[i],i):rowRo(F.dong[i])}</tr>`).join('')}
  </tbody></table></div>
  <p class="mut" style="margin-top:8px">Đầu việc không phát sinh trong ngày thì chọn "Không phát sinh". Chưa xong thì ghi rõ lý do và thời hạn.${tn.cach==='tru'?` Mỗi đầu việc "Chưa hoàn thành" bị trừ ${fmt(+tn.moi||0)} điểm KPI, trừ khi người tổng hợp miễn trừ.`:''}</p>
  <div class="row" style="margin-top:12px">${ed?`<button class="pri" data-a="saveRep">${th?'Lưu báo cáo':r?(r.trangThai==='tra'?'Nộp lại':'Cập nhật báo cáo'):'Nộp báo cáo'}</button><button data-a="allKPS">Các dòng trống: Không phát sinh</button>`:''}${xem?'<button data-a="xbc">Xuất Excel báo cáo này</button>':''}${r&&TRA()&&!toi?'<button class="red" data-a="traRep">Trả lại báo cáo</button>':''}${th&&r?'<button class="red" data-a="delRep">Xoá báo cáo</button>':''}<span id="rDirty" class="mut">${F.dirty?'Có thay đổi chưa lưu':''}</span></div>`;
@@ -754,7 +767,7 @@ function giaoDlg(mode,key,san){
  ${L?'<div class="note">Thay đổi áp dụng từ hôm nay. Các tuần đã qua hạn giữ nguyên nội dung và điểm.</div>':''}
  ${L?'':`<div class="the" id="gLoai" role="group" aria-label="Loại nhiệm vụ">${(moi?['thuong','tuan','dotxuat']:['thuong','dotxuat']).map(x=>`<button type="button" data-l="${x}">${LOAIV[x]}</button>`).join('')}</div>`}
  <p class="mut" id="gHd" style="margin:0"></p>
- <div class="row" style="margin-top:12px"><label style="flex-basis:100%">Nội dung công việc<textarea id="gTen" required placeholder="${esc(cvVD([...on][0]))}">${esc(t.ten)}</textarea></label>
+ <div class="row" style="margin-top:12px"><label style="flex-basis:100%">Nội dung công việc<textarea id="gTen" required placeholder="${esc(cvVD([...on][0]))}">${esc(t.ten)}</textarea><span class="mut" style="display:block;font-weight:400">Không ghi nội dung nghiệp vụ hoặc bí mật nhà nước.</span></label>
  ${chonHtml(on,'Giao cho')}
  <label>Người giao<input id="gGiao" value="${esc(t.giao||'')}" placeholder="VD: Trưởng Công an phường"></label>
  <label data-o="1">Ngày giao<input type="date" id="gNg" value="${esc(t.giaoNgay||today())}"></label>
@@ -837,7 +850,7 @@ const cvVD=cb=>{const l=dvList(cb),m=mangs().find(x=>x.id===(l.find(y=>y.mg!=='c
 function taskDlg(id){
  const t=cvGet(id);if(!t)return;const cn=cfg().nhom;const kh=+t.diem>=70?2:+t.diem>=50?1:0,mucv=t.muc!==undefined&&t.muc!==''?+t.muc:'',clv=Math.round((t.cl??1)*100);
  $('dlg').innerHTML=`<form id="tf"><h2>Sửa công việc</h2>${t.lap?`<div class="note">Việc hằng tuần, hạn ${dmy(t.han)}. Sửa ở đây chỉ đổi cho đồng chí này trong tuần này. Muốn đổi từ nay về sau, mở thẻ Hằng tuần rồi bấm Sửa.</div>`:t.lo?'<div class="note">Việc giao chung nhiều người. Sửa ở đây chỉ đổi cho đồng chí này.</div>':''}
- <div class="row" style="margin-top:12px"><label style="flex-basis:100%">Nội dung công việc<textarea id="tTen" required placeholder="${esc(cvVD(t.cb))}">${esc(t.ten)}</textarea></label>
+ <div class="row" style="margin-top:12px"><label style="flex-basis:100%">Nội dung công việc<textarea id="tTen" required placeholder="${esc(cvVD(t.cb))}">${esc(t.ten)}</textarea><span class="mut" style="display:block;font-weight:400">Không ghi nội dung nghiệp vụ hoặc bí mật nhà nước.</span></label>
  ${t.lap?'':`<label>Loại nhiệm vụ<select id="tLoai">${['thuong','dotxuat'].map(x=>`<option value="${x}"${x===loaiOf(t)?' selected':''}>${LOAIV[x]}</option>`).join('')}</select></label>`}
  <label>Giao cho<select id="tCb"${t.lap||t.lo?' disabled':''}>${chonNguoi(new Set([t.cb])).map(x=>`<option value="${esc(x.id)}"${x.id===t.cb?' selected':''}>${esc(x.ten)}</option>`).join('')}</select></label>
  <label>Người giao<input id="tGiao" value="${esc(t.giao)}" placeholder="VD: Đ/c Trưởng CAP"></label>
@@ -1042,7 +1055,7 @@ function dcDlg(){
  ${them.length?`<h3>Đầu việc chưa có (${them.length})</h3>${them.map(([k,a])=>o(a[0],true,`${esc(a[1])}${mu(`${k} · Nhóm ${a[6]+1} · ${a[7]} điểm · Ví dụ: ${esc(a[3])}`)}`)).join('')}`:''}
  ${sua.length?`<h3>Mở rộng câu chữ đầu việc đang có (${sua.length})</h3>${sua.map(([id,k,t])=>{const c=co(id).ten,g=ND[+id.slice(1)-1];return o(id,c===g,`${esc(t)}${mu(`${k} · Đang ghi: ${esc(c)}${c===g?'':' (đồng chí đã tự sửa)'}`)}`)}).join('')}`:''}
  ${them.length||sua.length?'':'<p>Danh mục CSKV đã có đủ các mục đề xuất.</p>'}
- <div class="note">Không đưa công tác nghiệp vụ cơ bản (khoản 9) vào phần mềm này. Không nhập nội dung thuộc bí mật nhà nước.</div>
+ <div class="note">Công tác nghiệp vụ cơ bản (khoản 9) là một mảng riêng, chỉ theo dõi tiến độ; giao cho cán bộ ở mục Cán bộ. Không nhập nội dung thuộc bí mật nhà nước.</div>
  <div class="row" style="margin-top:14px">${them.length||sua.length?'<button class="pri" type="submit">Đưa vào danh mục</button>':''}<button type="button" data-a="close">Đóng</button></div></form>`;
  $('dlg').showModal();$('dlg').scrollTop=0;
  $('dcf').onsubmit=e=>{e.preventDefault();const on=new Set([...document.querySelectorAll('#dcf [data-dc]:checked')].map(x=>x.dataset.dc));
@@ -1066,12 +1079,13 @@ function vDV(){
  <p class="mut">Đang áp dụng cho: ${ai.length?ai.map(esc).join(', '):'chưa có cán bộ nào'}</p>
  <div class="row"><label>Tên mảng<input data-mf="ten" value="${esc(m.ten)}"></label><label style="flex-basis:300px">Ví dụ việc giao (gợi ý khi giao việc)<input data-mf="cv" value="${esc(m.cv||'')}"></label></div>
  ${m.id==='cskv'?'<div class="panel" style="margin-top:12px"><b>Đối chiếu với chức năng, nhiệm vụ CSKV</b><p class="mut">Xem các nhiệm vụ trong văn bản chưa có đầu việc tương ứng và chọn mục cần thêm.</p><div class="row"><button data-a="dcMo">Xem và chọn đầu việc bổ sung</button><button data-a="dcTuan">Giao việc hằng tuần: chương trình công tác tuần</button></div></div>':''}
+ ${m.id==='nvcb'?`<div class="note"><b>Mảng này chỉ theo dõi tiến độ.</b> Khi báo cáo, cán bộ chọn kết quả và lý do từ câu có sẵn, không có ô số liệu. Tên đầu việc ghi chung chung, không ghi nội dung nghiệp vụ.</div>`:''}
  ${m.dv.map((x,i)=>x.an?'':`<div class="panel" style="margin-top:12px"><div class="row">
  <label style="flex-basis:100%"><b style="color:var(--ink)">Đầu việc ${m.dv.slice(0,i+1).filter(y=>!y.an).length}</b><textarea data-di="${i}" data-df="ten" rows="2">${esc(x.ten)}</textarea></label>
  <label>Tên ngắn (hiện ở bảng, KPI)<input data-di="${i}" data-df="ngan" value="${esc(x.ngan)}"></label>
- <label style="flex-basis:300px">Ví dụ kết quả<input data-di="${i}" data-df="vd" value="${esc(x.vd)}"></label>
+ ${m.id==='nvcb'?'':`<label style="flex-basis:300px">Ví dụ kết quả<input data-di="${i}" data-df="vd" value="${esc(x.vd)}"></label>
  <label style="flex-basis:300px">Ví dụ lý do chưa xong<input data-di="${i}" data-df="ly" value="${esc(x.ly)}"></label>
- <label style="flex:1 1 120px">Đơn vị số liệu<input data-di="${i}" data-df="dvt" value="${esc(x.dvt)}" placeholder="VD: hộ, hồ sơ"></label>
+ <label style="flex:1 1 120px">Đơn vị số liệu<input data-di="${i}" data-df="dvt" value="${esc(x.dvt)}" placeholder="VD: hộ, hồ sơ"></label>`}
  <label style="flex:1 1 120px">Nhóm KPI<select data-di="${i}" data-df="n">${c.nhom.map((g,k)=>`<option value="${k}"${+x.n===k?' selected':''} title="${esc(g.ten)}">Nhóm ${k+1}</option>`).join('')}</select></label>
  <label style="flex:1 1 120px">Điểm chuẩn<input type="number" min="0" max="100" data-di="${i}" data-df="d" value="${esc(x.d)}"></label>
  <span style="display:flex;gap:6px"><button class="sm" data-a="dvUp" data-i="${i}" aria-label="Chuyển lên">↑</button><button class="sm red" data-a="dvHide" data-i="${i}">Bỏ</button></span></div></div>`).join('')}
@@ -1278,7 +1292,7 @@ function sheetBC(cb,date){
  const x=S.canbo[cb]||{},r=repOf(date,cb),p=repPct(r)||{h:0,c:0,p:0};
  const ds=r?r.dong:dvList(cb,kyCua(date),date).map(y=>({id:y.id})),L=ds.map(y=>dvById(y.id,kyCua(date))),cskv=L.every(y=>y.mg==='cskv'),mgs=[...new Set(L.filter(y=>y.mg!=='cskv'&&y.mg!=='chung').map(y=>y.mgTen))].join('; '),tl=LOAI[L.some(y=>y.mg==='cskv')?'kiem':'chuyen']+(mgs?': '+mgs:'');
  const vdR=L.filter(y=>y.vd&&y.mg!=='cskv').slice(0,3).map(y=>`“${y.vd}”`).join('; ');
- const aoa=[[cskv?'BÁO CÁO NGÀY CSKV':`BÁO CÁO NGÀY ${tl.toUpperCase()}`],[!L.some(y=>y.mg==='cskv')?'Họ tên cán bộ:':'Họ tên CSKV:',x.ten||'','Khu vực:',x.kv||'','Ngày (dd/mm/yyyy):',dmy(date)],[cskv?CACH_GHI:`Cách ghi: Cột “Kết quả thực hiện” được nhập cả chữ và số. Ví dụ: ${vdR}. Chưa xong ghi rõ lý do và thời hạn; không phát sinh chọn trạng thái tương ứng.`],['TỔNG TIẾN ĐỘ TRONG NGÀY'],['Nhiệm vụ đã hoàn thành:','',p.h,'Chưa hoàn thành:',p.c,p.p==null?0:r1(p.p*100)+'%'],[],['STT','CÔNG VIỆC TRONG NGÀY','KẾT QUẢ THỰC HIỆN (SỐ LIỆU / NỘI DUNG CỤ THỂ)','TRẠNG THÁI','LÝ DO CHƯA XONG / GHI CHÚ','']];
+ const aoa=[[cskv?'BÁO CÁO NGÀY CSKV':`BÁO CÁO NGÀY ${tl.toUpperCase()}`],[!L.some(y=>y.mg==='cskv')?'Họ tên cán bộ:':'Họ tên CSKV:',x.ten||'','Khu vực:',x.kv||'','Ngày (dd/mm/yyyy):',dmy(date)],[cskv?CACH_GHI:`Cách ghi: Cột “Kết quả thực hiện” được nhập cả chữ và số.${vdR?` Ví dụ: ${vdR}.`:''} Chưa xong ghi rõ lý do và thời hạn; không phát sinh chọn trạng thái tương ứng.`],['TỔNG TIẾN ĐỘ TRONG NGÀY'],['Nhiệm vụ đã hoàn thành:','',p.h,'Chưa hoàn thành:',p.c,p.p==null?0:r1(p.p*100)+'%'],[],['STT','CÔNG VIỆC TRONG NGÀY','KẾT QUẢ THỰC HIỆN (SỐ LIỆU / NỘI DUNG CỤ THỂ)','TRẠNG THÁI','LÝ DO CHƯA XONG / GHI CHÚ','']];
  L.forEach((n,i)=>{const d=ds[i],sl=d.sl!==undefined&&d.sl!==''?String(d.sl):'';aoa.push([i+1,n.ten,(d.kq||'')+(sl&&!String(d.kq||'').includes(sl)?(d.kq?' – ':'')+'Số liệu: '+sl:''),d.tt||'',(d.gc||'')+(d.mien?' (miễn trừ)':''),''])});
  aoa.push([],[cskv?VI_DU:`Ví dụ ghi kết quả: ${vdR}.`],[],['Giờ nộp:',r?(r.nop||'').replace('T',' '):'Chưa nộp',r?(r._tu?'Cán bộ tự nhập':'Tổng hợp nhập'):'',r&&+r.tra?`Bị trả lại ${+r.tra} lần: ${r.traLyDo||''}`:'']);
  const ws=XLSX.utils.aoa_to_sheet(aoa);
