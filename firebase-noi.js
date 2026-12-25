@@ -251,6 +251,9 @@
         if (r === 'cb' && path === 'canbo') {
           return fs.collection('canbo').onSnapshot(function (s) { var x = wrap(s); x.docs.forEach(function (d) { if (d.id === ME.cb) { var o = d.data(); o.uid = ME.uid; d.data = function () { return o; }; } }); cb(x); }, err);
         }
+        // Cán bộ thường chỉ được đọc báo cáo nhập thay và điểm cộng, trừ của chính mình
+        if (r === 'cb' && !ME.q.xem && (path === 'baocao' || path === 'kpi'))
+          return fs.collection(path).where('cb', '==', ME.cb).onSnapshot(function (s) { cb(wrap(s)); }, err);
         return gioiHan(path).onSnapshot(function (s) { cb(wrap(s)); }, err);
       }
     };
@@ -341,6 +344,33 @@
       (ME.vaiTro === 'th' ? '<button data-mc="tk">Tài khoản đăng nhập</button>' : '') + '<button data-mc="out">Đăng xuất</button>';
   }
   function fmt(t) { try { var d = t && t.toDate ? t.toDate() : null; if (!d) return ''; var p = function (n) { return String(n).padStart(2, '0'); }; return p(d.getDate()) + '/' + p(d.getMonth() + 1) + '/' + d.getFullYear() + ' ' + p(d.getHours()) + ':' + p(d.getMinutes()); } catch (e) { return ''; } }
+  /* Kiểm tra vì sao một Gmail không vào được: so với mục Cán bộ, quyền vào (moi) và lần đăng nhập đã ghi nhận */
+  function gan(a, b) {
+    var g = function (s) { var x = s.replace(/@googlemail\.com$/, '@gmail.com').split('@'); return x[0].replace(/\./g, '') + '@' + (x[1] || ''); };
+    a = g(a); b = g(b); if (a === b) return true;
+    var d = Array.from({ length: b.length + 1 }, function (_, i) { return i; });
+    for (var i = 1; i <= a.length; i++) { var t = d[0]; d[0] = i; for (var j = 1; j <= b.length; j++) { var u = d[j]; d[j] = Math.min(d[j] + 1, d[j - 1] + 1, t + (a[i - 1] === b[j - 1] ? 0 : 1)); t = u; } }
+    return d[b.length] <= 2;
+  }
+  async function kiemTra(em) {
+    em = String(em || '').replace(/\s/g, '').toLowerCase();
+    if (!/^[^@]+@[^@]+$/.test(em)) return 'Ghi đủ địa chỉ Gmail cần kiểm tra.';
+    if (ADM.indexOf(em) >= 0) return 'Đây là Gmail người tổng hợp, luôn được vào.';
+    var ten = function (id) { return '<b>' + esc(CB[id].ten) + '</b>'; }, mail = function (id) { return String(CB[id].email || '').toLowerCase(); };
+    var ids = Object.keys(CB), id = ids.filter(function (k) { return mail(k) === em; })[0];
+    if (!id) {
+      var g = ids.filter(function (k) { return mail(k) && gan(mail(k), em); });
+      return g.length ? '<b>Gmail chưa khớp.</b> Mục Cán bộ đang ghi ' + g.map(function (k) { return '<b>' + esc(mail(k)) + '</b> cho ' + ten(k); }).join(', ') + ', gần giống nhưng không trùng với ' + esc(em) + '. Sửa lại cho đúng từng ký tự, kể cả dấu chấm.'
+        : '<b>Chưa được thêm.</b> Không có cán bộ nào ở mục Cán bộ ghi Gmail này.';
+    }
+    var m = await fs.collection('moi').doc(em).get({ source: 'server' });
+    if (!m.exists || m.data().cb !== id) return '<b>Thiếu quyền vào.</b> Mục Cán bộ đã ghi Gmail này cho ' + ten(id) + ' nhưng quyền vào chưa được lưu. <button data-cap="' + esc(id) + '">Cấp lại quyền vào</button>';
+    var tk = Object.keys(TK).filter(function (u) { return String(TK[u].email || '').toLowerCase() === em; }).map(function (u) { return TK[u]; });
+    if (tk.some(function (x) { return x.khoa; })) return '<b>Đang bị khoá.</b> Bấm Mở khoá ở bảng bên dưới để ' + ten(id) + ' vào được.';
+    var cuoi = tk.sort(function (a, b) { return ((b.cuoi && b.cuoi.seconds) || 0) - ((a.cuoi && a.cuoi.seconds) || 0); })[0];
+    if (cuoi) return 'Quyền vào đúng. ' + ten(id) + ' đã vào được, lần gần nhất ' + esc(fmt(cuoi.cuoi)) + '. Nếu nay không vào được, đồng chí ấy mở trang bằng Safari hoặc Chrome và chọn đúng Gmail này.';
+    return 'Quyền vào đúng, đã ghi cho ' + ten(id) + ', nhưng <b>Gmail này chưa vào được lần nào</b>. Lỗi nằm ở bước đăng nhập Google hoặc đồng chí ấy chọn Gmail khác. Nhắn đồng chí ấy mở trang bằng Safari hoặc Chrome và chọn đúng Gmail này.';
+  }
   function accounts() {
     var d = document.getElementById('mcDlg');
     if (!d) {
@@ -348,6 +378,9 @@
       d.addEventListener('click', function (e) {
         var b = e.target.closest('button'); if (!b) return;
         if (b.dataset.x === 'close') return d.close();
+        var kq = d.querySelector('#ktKq');
+        if (b.dataset.cap) { b.disabled = true; return luuCanbo(b.dataset.cap, Object.assign({}, mergedCanbo()[b.dataset.cap])).then(function () { kq.textContent = 'Đã cấp lại quyền vào. Nhắn cán bộ đăng nhập lại.'; }).catch(function (er) { b.disabled = false; alert(er.message); }); }
+        if (b.dataset.x === 'kt') { kq.textContent = 'Đang kiểm tra...'; return kiemTra(d.querySelector('#ktEm').value).then(function (h) { kq.innerHTML = h; }, function (er) { kq.textContent = 'Không kiểm tra được: ' + (er.message || er.code); }); }
         if (b.dataset.viec) fs.collection('taikhoan').doc(b.dataset.uid).set({ khoa: b.dataset.viec === 'khoa' }, { merge: true }).then(function () { setTimeout(accounts, 300); }).catch(function (er) { alert(er.message); });
       });
     }
@@ -356,6 +389,7 @@
     var ls = Object.keys(TK).map(function (u) { return Object.assign({ uid: u }, TK[u]); });
     ls.sort(function (a, b) { return ((b.cuoi && b.cuoi.seconds) || 0) - ((a.cuoi && a.cuoi.seconds) || 0); });
     d.innerHTML = '<h2 style="margin-top:0">Tài khoản đã đăng nhập</h2><p style="opacity:.75;font-size:14px">Chỉ Gmail đã ghi ở mục Cán bộ mới vào được. Muốn thôi cho ai vào, bấm Thu quyền vào ở mục Cán bộ. Nút Khoá dùng để chặn tạm thời mà vẫn giữ Gmail.</p>' +
+      '<div style="border:1px solid var(--line,#ccc);border-radius:10px;padding:10px 12px;margin-bottom:12px"><label for="ktEm" style="display:block;font-weight:600;margin-bottom:6px">Cán bộ không vào được? Kiểm tra Gmail</label><div style="display:flex;gap:8px;flex-wrap:wrap"><input id="ktEm" type="email" autocomplete="off" placeholder="VD: nguyenvana@gmail.com" style="flex:1;min-width:200px;font:inherit;padding:5px 9px"><button data-x="kt">Kiểm tra</button></div><div id="ktKq" role="status" style="margin-top:8px;font-size:14px"></div></div>' +
       '<div style="overflow-x:auto"><table><thead><tr><th>Gmail</th><th>Tên Google</th><th>Liên kết cán bộ</th><th>Lần cuối</th><th></th></tr></thead><tbody>' +
       ls.map(function (u) {
         var th = ADM.indexOf(String(u.email).toLowerCase()) >= 0;
